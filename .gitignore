@@ -91,3 +91,6 @@ VirtualDakota/Assets/Avatars/Models/*.fbx
 # Unity WebGL build output (drop compiled files locally only)
 public/webgl/Build/
 public/webgl/TemplateData/
+
+# local speech models
+.cache/

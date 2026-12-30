@@ -1,320 +1,172 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dakota - Glassmorphic Assistant</title>
-    <link rel="stylesheet" href="styles.css">
-    <script defer src="avatarController.js"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#212121">
+  <meta name="color-scheme" content="dark">
+  <title>Dakota</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='7' fill='%23ffb066'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+  <script type="importmap">
+  {"imports": {
+    "three": "/vendor/three/build/three.module.js",
+    "three/addons/": "/vendor/three/examples/jsm/",
+    "marked": "/vendor/marked/lib/marked.esm.js",
+    "dompurify": "/vendor/dompurify/dist/purify.es.mjs",
+    "highlight.js": "/vendor/highlight/es/highlight.min.js",
+    "@mediapipe/tasks-vision": "/vendor/mediapipe/vision_bundle.mjs"
+  }}
+  </script>
+  <script src="/socket.io/socket.io.js"></script>
+  <script type="module" src="js/app.js"></script>
 </head>
-<body>
-    <div class="app-container">
-        <!-- Sidebar -->
-        <aside class="sidebar glassmorphic-panel" id="sidebar">
-            <div class="sidebar-header">
-                <div class="avatar-panel" id="avatarPanel" role="region" aria-hidden="true" aria-labelledby="avatarPanelTitle">
-                    <div class="avatar-panel-content">
-                        <div class="avatar-panel-header">
-                            <span class="avatar-panel-title" id="avatarPanelTitle">Dakota Avatar</span>
-                            <button type="button" class="avatar-close-btn" id="avatarCloseBtn" aria-label="Close avatar viewer">
-                                <i class="fas fa-times"></i>
-                            </button>
-                        </div>
-                        <div class="avatar-canvas-wrapper">
-                            <canvas id="avatarCanvas" width="626" height="351" aria-label="Dakota avatar canvas"></canvas>
-                            <div class="avatar-placeholder" id="avatarPlaceholder">
-                                <i class="fas fa-user-astronaut"></i>
-                                <span>Avatar preview coming soon</span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
+<body data-view="home" data-side="closed">
+  <aside id="side" aria-label="Sidebar">
+    <div class="side-full">
+      <div class="side-top">
+        <span class="wordmark">Dakota</span>
+        <button class="ib" type="button" data-act="sidebar" data-icon="sidebar" aria-label="Close sidebar" title="Close sidebar (⌘⇧S)"></button>
+      </div>
+      <nav class="side-nav">
+        <button type="button" data-act="new" data-icon="compose" data-size="18"><span>New chat</span><kbd>⌘⇧O</kbd></button>
+        <button type="button" data-act="search" data-icon="search" data-size="18"><span>Search chats</span><kbd>⌘K</kbd></button>
+      </nav>
+      <div id="history" role="navigation" aria-label="Chat history"></div>
+      <div class="side-foot">
+        <button type="button" data-act="settings" data-icon="gear" data-size="18"><span>Settings</span><small id="model-note"></small></button>
+      </div>
+    </div>
+    <div class="side-rail">
+      <button class="ib" type="button" data-act="sidebar" data-icon="sidebar" aria-label="Open sidebar" title="Open sidebar"></button>
+      <button class="ib" type="button" data-act="new" data-icon="compose" aria-label="New chat" title="New chat"></button>
+      <button class="ib" type="button" data-act="search" data-icon="search" aria-label="Search chats" title="Search chats"></button>
+      <button class="ib rail-end" type="button" data-act="settings" data-icon="gear" aria-label="Settings" title="Settings"></button>
+    </div>
+  </aside>
+  <div id="scrim"></div>
 
-                <div class="vision-panel" id="visionPanel" role="region" aria-hidden="true" aria-labelledby="visionPanelTitle">
-                    <div class="vision-panel-content">
-                        <div class="vision-panel-header">
-                            <span class="vision-panel-title" id="visionPanelTitle">Vision Analysis</span>
-                            <button type="button" class="vision-close-btn" id="visionCloseBtn" aria-label="Close vision panel">
-                                <i class="fas fa-times"></i>
-                            </button>
-                        </div>
-                        <div class="vision-sections">
-                            <div class="camera-section">
-                                <h4>Camera</h4>
-                                <div class="camera-rectangle" id="cameraRectangle">
-                                    <video id="cameraVideo" autoplay muted style="display: none;"></video>
-                                    <canvas id="captureCanvas" style="display: none;"></canvas>
-                                    <div class="camera-placeholder" id="cameraPlaceholder">
-                                        <i class="fas fa-video"></i>
-                                        <span>Starting camera...</span>
-                                    </div>
-                                </div>
-                                <div class="camera-controls">
-                                    <button class="btn glassmorphic-button" id="captureBtn" disabled>
-                                        <i class="fas fa-camera"></i>
-                                    </button>
-                                    <button class="btn glassmorphic-button" id="uploadImageBtn">
-                                        <i class="fas fa-upload"></i>
-                                    </button>
-                                </div>
-                            </div>
-                            <div class="analysis-section">
-                                <h4>Analysis</h4>
-                                <div class="analysis-rectangle" id="analysisRectangle">
-                                    <div class="analysis-results" id="analysisResults">
-                                        <div class="results-placeholder">
-                                            <i class="fas fa-brain"></i>
-                                            <span>AI Vision Analysis</span>
-                                            <p>Results will appear here</p>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                        <input type="file" id="imageUpload" accept="image/*" style="display: none;">
-                    </div>
-                </div>
+  <div id="avatar" aria-label="Dakota"></div>
 
-                <div class="sidebar-logo-row">
-                    <div class="logo">
-                        <div class="logo-icon">
-                            <i class="far fa-star"></i>
-                        </div>
-                        <span class="logo-text">Dakota</span>
-                    </div>
-                    <button type="button" class="avatar-slide-toggle glassmorphic-button" id="avatarSlideToggle" aria-label="Toggle avatar viewer" aria-controls="avatarPanel" aria-expanded="false">
-                        <i class="far fa-user"></i>
-                    </button>
-                </div>
-            </div>
-            
-            <div class="sidebar-content">
-                <div class="sidebar-activity-section">
-                    <div class="activity-status glassmorphic-panel" id="activityContainer">
-                        <div class="activity-current">
-                            <span class="activity-text">Ready to help</span>
-                            <button class="activity-toggle" onclick="toggleActivityDropdown()">
-                                <i class="fas fa-chevron-down"></i>
-                            </button>
-                        </div>
-                        <div class="activity-dropdown" id="activityDropdown" style="display: none;">
-                            <!-- Activity items will be populated here -->
-                        </div>
-                    </div>
-                </div>
+  <main id="main">
+    <header>
+      <button class="ib only-narrow" type="button" data-act="sidebar" data-icon="sidebar" aria-label="Open sidebar"></button>
+      <button id="brand" type="button" aria-haspopup="menu"><span>Dakota</span><em>Temporary</em><i data-icon="chevron" data-size="16"></i></button>
+      <span class="offline-note" role="status">Reconnecting</span>
+      <span class="push"></span>
+      <button class="ib" type="button" data-act="share" data-icon="share" aria-label="Export this chat" title="Export this chat"></button>
+      <button class="ib" type="button" data-act="temporary" data-icon="ghost" aria-label="Temporary chat" title="Temporary chat"></button>
+      <button class="ib only-narrow" type="button" data-act="new" data-icon="compose" aria-label="New chat"></button>
+    </header>
 
-                <div class="sidebar-history-section">
-                    <div class="history-controls">
-                        <div class="history-item active current-session-pill">
-                            <i class="far fa-comment-dots"></i>
-                            <span>Current Session</span>
-                        </div>
-                        <button class="new-chat-btn glassmorphic-button" id="newChatBtn">
-                            <i class="fas fa-plus"></i>
-                            <span class="btn-text">New Chat</span>
-                        </button>
-                    </div>
-                    <div class="chat-history" id="chatHistoryList">
-                        <!-- Additional history items will appear here -->
-                    </div>
-                </div>
-                
-                <div class="sidebar-footer">
-                    <div class="status-indicator">
-                        <div class="status-dot" id="connectionStatus"></div>
-                        <span id="statusText">Connected</span>
-                    </div>
-                    <button class="vision-slide-toggle glassmorphic-button" id="visionSlideToggle" aria-label="Toggle vision panel" aria-controls="visionPanel" aria-expanded="false">
-                        <i class="fas fa-eye"></i>
-                        <span class="btn-text">Vision</span>
-                    </button>
-                </div>
-            </div>
-        </aside>
+    <div id="scroll"><div id="messages" class="column"></div></div>
 
-        <!-- Minimized Sidebar Button -->
-        <button class="minimized-sidebar glassmorphic-button" id="minimizedSidebar" style="display: none;">
-            <i class="fas fa-bars"></i>
-        </button>
-
-        <!-- Main Chat Area -->
-        <main class="main-chat" id="mainChat">
-            <!-- Chat Header -->
-            <header class="chat-header glassmorphic-panel">
-                <button type="button" class="chat-header-title avatar-toggle" id="avatarToggleHeader" aria-label="Open Dakota avatar" aria-controls="avatarPanel" aria-expanded="false">
-                    <span class="chat-name">Dakota</span>
-                    <span class="chat-subtitle">AI Assistant</span>
-                </button>
-                <div class="header-actions">
-                    <button class="btn glassmorphic-button" id="exploreBtn">
-                        <i class="far fa-compass"></i>
-                        <span class="btn-text">Web Explore</span>
-                    </button>
-                    <button class="btn glassmorphic-button" id="settingsBtn">
-                        <i class="fas fa-cog"></i>
-                    </button>
-                </div>
-            </header>
-
-            <!-- Chat Messages -->
-            <div class="chat-messages" id="chatMessages">
-            </div>
-
-            <!-- Chat Input -->
-            <div class="chat-input-container glassmorphic-panel">
-                <div class="input-wrapper">
-                    <div class="input-container">
-                        <textarea id="chatInput" placeholder="Message Dakota..." autocomplete="off" spellcheck="false" rows="1"></textarea>
-                        <div class="input-actions">
-                            <button class="voice-input-button glassmorphic-button" id="voiceInputBtn" title="Voice Input">
-                                <i class="fas fa-microphone"></i>
-                            </button>
-                            <button class="voice-output-button glassmorphic-button" id="voiceOutputBtn" title="Toggle Voice Responses">
-                                <i class="fas fa-volume-up"></i>
-                            </button>
-                            <button class="send-button glassmorphic-button" id="sendMessage">
-                                <i class="far fa-paper-plane"></i>
-                            </button>
-                        </div>
-                    </div>
-                    
-                </div>
-            </div>
-        </main>
-
-        <!-- Browser View Area (Shows when Web Explore is active) -->
-        <div class="browser-view-area glassmorphic-panel" id="browserViewArea" style="display: none;">
-            <div class="browser-header">
-                <div class="browser-title">
-                    <i class="far fa-compass"></i>
-                    <span>Live Web Session</span>
-                </div>
-                <div class="browser-controls">
-                    <button class="btn glassmorphic-button" id="refreshBrowserBtn">
-                        <i class="fas fa-sync-alt"></i>
-                    </button>
-                    <button class="btn glassmorphic-button" id="fullscreenBrowserBtn">
-                        <i class="fas fa-expand"></i>
-                    </button>
-                    <button class="btn glassmorphic-button" id="closeBrowserBtn">
-                        <i class="fas fa-times"></i>
-                    </button>
-                </div>
-            </div>
-            <div class="browser-content">
-                <div id="browserView" class="browser-view">
-                    <div class="placeholder">
-                        <i class="far fa-compass"></i>
-                        <h3>Web Explore Mode</h3>
-                        <p>Send a message to start web automation</p>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-
-
-        <!-- Browser View Modal -->
-        <div class="browser-modal glassmorphic-overlay" id="browserModal">
-            <div class="modal-content glassmorphic-panel">
-                <div class="modal-header">
-                    <h3><i class="far fa-compass"></i> Live Browser View</h3>
-                    <div class="modal-controls">
-                        <button id="refreshBtn" class="btn glassmorphic-button">
-                            <i class="fas fa-sync-alt"></i>
-                        </button>
-                        <button id="fullscreenBtn" class="btn glassmorphic-button">
-                            <i class="fas fa-expand"></i>
-                        </button>
-                        <button id="closeModal" class="btn glassmorphic-button">
-                            <i class="fas fa-times"></i>
-                        </button>
-                    </div>
-                </div>
-                <div class="browser-container">
-                    <div id="browserView" class="browser-view">
-                        <div class="placeholder">
-                            <i class="far fa-compass"></i>
-                            <h3>Ready to Start</h3>
-                            <p>Ask Dyna to automate a web task to begin</p>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
+    <div id="hello">
+      <h1 id="greeting"></h1>
+      <p id="subline"></p>
     </div>
 
-    <!-- Status Indicator -->
-    <div id="statusIndicator" class="status-indicator glassmorphic-panel">
-        <div class="status-content">
-            <div class="status-icon">
-                <i class="far fa-circle"></i>
+    <div id="dock">
+      <div class="column">
+        <button id="jump" class="ib" type="button" data-icon="arrowDown" aria-label="Jump to the latest" hidden></button>
+        <div id="selfview" hidden><video autoplay muted playsinline></video><button type="button" class="ib" data-icon="close" data-size="16" aria-label="Stop sharing"></button></div>
+        <form id="composer" autocomplete="off">
+          <div id="chips" hidden></div>
+          <div id="pill">
+            <button id="attach" class="ib" type="button" data-icon="plus" data-size="22" aria-label="Add files and tools" title="Add files and tools" aria-haspopup="menu"></button>
+            <textarea id="input" rows="1" placeholder="Ask anything" aria-label="Message Dakota"></textarea>
+            <div class="trail">
+              <button id="camera" class="ib" type="button" data-icon="camera" aria-label="Camera" title="Camera" aria-pressed="false"></button>
+              <button id="screen" class="ib" type="button" data-icon="screen" aria-label="Share screen" title="Share screen" aria-pressed="false"></button>
+              <button id="mic" class="ib" type="button" data-icon="mic" aria-label="Dictate" title="Dictate" aria-pressed="false"></button>
+              <button id="go" type="button"></button>
             </div>
-            <span class="status-text">Ready</span>
-        </div>
+          </div>
+          <input id="file" type="file" multiple hidden>
+        </form>
+        <p class="fineprint">Dakota can make mistakes. Check important details.</p>
+      </div>
     </div>
 
-    <!-- Hidden elements for backward compatibility -->
-    <textarea id="taskInput" style="display: none;"></textarea>
-    <button id="startBtn" style="display: none;"></button>
-    <button id="screenshotBtn" style="display: none;"></button>
-    <button id="stopBtn" style="display: none;"></button>
+    <div id="starters">
+      <button type="button">Build me a small game I can play here</button>
+      <button type="button">What happened in tech today?</button>
+      <button type="button">Chart how the world’s population has grown since 1900</button>
+    </div>
+  </main>
 
-    <!-- Scripts -->
-    <script src="/socket.io/socket.io.js"></script>
-    <script src="script.js"></script>
-    <script>
-        (function() {
-            const canvas = document.getElementById('avatarCanvas');
-            if (!canvas) {
-                return;
-            }
+  <section id="panel" aria-label="Workspace">
+    <div id="artifact">
+      <div class="panel-bar">
+        <button id="artifact-close" class="ib" type="button" data-icon="close" aria-label="Close"></button>
+        <h2 id="artifact-title"></h2>
+        <div id="artifact-versions">
+          <button id="artifact-prev" class="ib small" type="button" data-icon="left" aria-label="Earlier version"></button>
+          <span id="artifact-version"></span>
+          <button id="artifact-next" class="ib small" type="button" data-icon="right" aria-label="Later version"></button>
+        </div>
+        <div id="artifact-tabs" role="tablist">
+          <button type="button" role="tab" data-tab="preview">Preview</button>
+          <button type="button" role="tab" data-tab="code">Code</button>
+        </div>
+        <button id="artifact-copy" class="ib" type="button" data-icon="copy" aria-label="Copy" title="Copy"></button>
+        <button id="artifact-download" class="ib" type="button" data-icon="download" aria-label="Download" title="Download"></button>
+        <button id="artifact-full" class="ib" type="button" data-icon="expand" aria-label="Full screen" title="Full screen"></button>
+      </div>
+      <div id="artifact-body"></div>
+    </div>
+    <div id="pilot">
+      <div class="panel-bar">
+        <button id="pilot-close" class="ib" type="button" data-icon="close" aria-label="Close browser"></button>
+        <button id="pilot-back" class="ib" type="button" data-icon="left" aria-label="Back"></button>
+        <input id="pilot-address" type="text" spellcheck="false" placeholder="Type an address and press Enter" aria-label="Address">
+      </div>
+      <div id="pilot-view">
+        <div id="pilot-screen">
+          <canvas id="pilot-canvas" width="1280" height="800" tabindex="0" aria-label="Live web page. Click or type to control it."></canvas>
+          <svg id="pilot-cursor" viewBox="0 0 24 24" hidden aria-hidden="true"><path d="m5 3 15 9-7 1.500L9.500 21z" fill="#fff" stroke="#111" stroke-width="1.500" stroke-linejoin="round"/></svg>
+        </div>
+        <p class="pilot-wait">Opening the browser</p>
+      </div>
+      <p class="pilot-status"><i class="dot"></i><span id="pilot-step" role="status"></span></p>
+      <div id="pilot-ask" role="alertdialog" hidden></div>
+    </div>
+  </section>
 
-            const placeholder = document.getElementById('avatarPlaceholder');
-            const buildBasePath = 'webgl/Build';
-            const fileBase = 'vdokota';
-            const loaderUrl = `${buildBasePath}/${fileBase}.loader.js`;
-            const config = {
-                dataUrl: `${buildBasePath}/${fileBase}.data`,
-                frameworkUrl: `${buildBasePath}/${fileBase}.framework.js`,
-                codeUrl: `${buildBasePath}/${fileBase}.wasm`,
-                streamingAssetsUrl: 'StreamingAssets',
-                companyName: 'Dakota',
-                productName: 'Avatar',
-                productVersion: '1.0',
-                canvas: canvas,
-                showBanner: (msg, type) => console.log(`[Unity ${type || 'info'}]`, msg)
-            };
+  <div id="stage">
+    <div class="stage-text">
+      <p id="stage-status" hidden><i class="dot"></i><span></span></p>
+      <p id="caption" aria-live="polite"><span></span></p>
+    </div>
+    <div class="stage-controls">
+      <button id="stage-mute" type="button" aria-label="Mute"></button>
+      <button id="stage-exit" type="button" aria-label="Leave hands-free"></button>
+    </div>
+  </div>
 
-            function bootstrapUnity() {
-                if (typeof createUnityInstance !== 'function') {
-                    console.warn('Unity loader script loaded but createUnityInstance is unavailable.');
-                    return;
-                }
+  <button id="quote-ask" type="button" data-icon="quote" data-size="16" hidden>Ask Dakota</button>
+  <div id="drop">Drop files to add them</div>
+  <div id="toast" role="status" hidden></div>
 
-                createUnityInstance(canvas, config).then(instance => {
-                    window.unityInstance = instance;
-                    if (placeholder) {
-                        placeholder.style.display = 'none';
-                    }
-                    console.log('Dakota avatar Unity instance ready.');
-                }).catch(err => {
-                    console.error('Failed to initialize Unity avatar instance:', err);
-                });
-            }
-
-            const script = document.createElement('script');
-            script.src = loaderUrl;
-            script.async = true;
-            script.onload = bootstrapUnity;
-            script.onerror = () => {
-                console.info('Dakota avatar WebGL loader not found at', loaderUrl, '- leave placeholder visible.');
-            };
-
-            document.body.appendChild(script);
-        })();
-    </script>
+  <dialog id="search" aria-label="Search">
+    <input type="text" placeholder="Search chats and actions" aria-label="Search chats and actions" spellcheck="false">
+    <div class="results" role="listbox"></div>
+  </dialog>
+  <dialog id="settings" aria-labelledby="settings-title">
+    <form method="dialog" class="dialog-head"><h2 id="settings-title">Settings</h2><button class="ib" data-icon="close" aria-label="Close"></button></form>
+    <label class="setting"><span>Read replies aloud</span><input id="speak" type="checkbox" role="switch"></label>
+    <h3>What Dakota remembers</h3>
+    <ul class="memory-list"></ul>
+    <div class="dialog-row">
+      <button type="button" class="btn" id="forget-all">Forget everything</button>
+      <button type="button" class="btn danger" id="clear-chats">Delete all chats</button>
+    </div>
+    <h3>Keyboard</h3>
+    <dl class="keys">
+      <dt>Send</dt><dd><kbd>Enter</kbd></dd><dt>New line</dt><dd><kbd>⇧ Enter</kbd></dd><dt>Search</dt><dd><kbd>⌘ K</kbd></dd>
+      <dt>New chat</dt><dd><kbd>⌘ ⇧ O</kbd></dd><dt>Hands-free</dt><dd><kbd>⌘ ⇧ Space</kbd></dd><dt>Stop or close</dt><dd><kbd>Esc</kbd></dd>
+    </dl>
+    <p class="about"></p>
+  </dialog>
 </body>
-    </html>
+</html>
