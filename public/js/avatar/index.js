@@ -9,7 +9,7 @@ const FOV = 24;
 // height: metres of world visible top to bottom. y: what the frame centres on.
 const SHOT = {
   hero: { height: 1.2, y: 1.415, minW: 0.8 },
-  dock: { height: 1.12, y: 1.52, minW: 0.8 },
+  dock: { height: 1.3, y: 1.56, minW: 0.86 },
   stage: { height: 0.98, y: 1.52, minW: 0.8 },
   face: { height: 0.4, y: 1.71, minW: 0.32 },
 };
@@ -20,6 +20,8 @@ const CSS = `
 .expert b{display:block;font-weight:500}.expert span{display:block;max-width:15em;overflow:hidden;text-overflow:ellipsis;font-weight:400;font-size:.88em;color:#afafaf}
 .expert:hover,.expert:focus-visible,.expert.on{opacity:1}.expert.on b{color:#ffb066}
 .expert:focus-visible{outline:2px solid #ffb066;outline-offset:2px;border-radius:8px}
+.avatar-stage .expert{font-size:clamp(17px,2.1vmin,72px);opacity:.75}.avatar-stage .expert.on{opacity:1}
+.avatar-narrow .expert span{display:none}
 .avatar-small .avatar-experts{opacity:0;visibility:hidden}`;
 
 export class Avatar {
@@ -70,12 +72,17 @@ export class Avatar {
     });
   }
 
-  setLayout(name) { if (SHOT[name]) this.layout = name; }
+  setLayout(name) {
+    if (!SHOT[name]) return;
+    this.layout = name;
+    this.container.classList.toggle('avatar-stage', name === 'stage');
+    for (const n of Object.values(this.sky.nodes)) n.wide = undefined;
+  }
   setState(state) { this.state = state; this.motion?.set(state); }
   setAudio(node) { this.analyser = node; if (this.motion) this.motion.analyser = node; }
   /** Screen directions: x right, y down, each -1..1. */
   lookAt(x, y) { this.pointer = { x, y }; this.motion?.look(x, -y); }
-  setMood(v) { if (this.motion) this.motion.mood.to = clamp(0.3 + v * 0.7, -1, 1); }
+  setMood(v) { if (this.motion) this.motion.mood.to = clamp(0.45 + v * 0.7, -1, 1); }
   gesture(name) { this.motion?.gesture(name); }
   planAgents(tasks) { this.#stagger(tasks.map((k) => () => this.sky.link('dakota', k.agent, 'brief'))); this.gesture('nod'); }
   agentStart(id, title) { this.sky.start(id, title); this.#attend(id); }
@@ -92,6 +99,8 @@ export class Avatar {
     this.size = { w, h };
     this.small = Math.min(w, h) < 170;
     this.container.classList.toggle('avatar-small', this.small);
+    this.container.classList.toggle('avatar-narrow', w < h * 1.05);
+    for (const n of Object.values(this.sky.nodes)) n.wide = undefined;
     this.dirty = true;
   }
 
@@ -106,7 +115,7 @@ export class Avatar {
     if (this.slow > 0.7 && this.ratio > 0.55) { this.ratio *= 0.85; this.slow = 0.2; this.dirty = true; }
 
     const { w, h } = this.size, aspect = w / h;
-    const to = SHOT[this.small ? 'face' : this.layout];
+    const to = SHOT[this.small ? 'face' : aspect < 1.1 && this.layout === 'stage' ? 'dock' : this.layout];
     const k = this.snap ? 1 : 1 - Math.exp(-dt * 5);
     for (const key in to) this.shot[key] = lerp(this.shot[key], to[key], k);
     const height = Math.max(this.shot.height, this.shot.minW / aspect);
@@ -129,7 +138,7 @@ export class Avatar {
     const u = this.figure.uniforms;
     u.uTime.value = this.t;
     u.uForm.value = Math.min(1.6, u.uForm.value + dt / (this.calm.matches ? 0.4 : 2.3));
-    u.uFloor.value = this.small ? 1.1 : Math.max(1.0, y - height / 2 + height * 0.13);
+    u.uFloor.value = this.small ? y - height / 2 - 0.1 : Math.max(1.0, y - height / 2 + height * 0.13);
     u.uVoice.value = this.motion.voice.level;
     const active = this.state === 'speaking' || this.state === 'listening' || this.state === 'working' ? 1 : 0;
     u.uWarm.value = lerp(u.uWarm.value, active, 1 - Math.exp(-dt * 3));

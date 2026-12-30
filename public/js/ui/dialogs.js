@@ -69,9 +69,8 @@ export function openSettings({ status, onClearChats, onSpeakChange }) {
     if (b.dataset.sure) { onClearChats(); dialog.close(); delete b.dataset.sure; b.textContent = 'Delete all chats'; }
     else { b.dataset.sure = '1'; b.textContent = 'Press again to delete all'; }
   };
-  const brain = { openai: 'OpenAI', anthropic: 'Claude', 'claude-code': 'Claude Code' }[status?.brain];
   dialog.querySelector('.about').textContent = !status ? 'The server is not answering.'
     : !status.brain ? 'No model is connected. Add a key to the server and restart it.'
-      : `Thinking with ${status.model || brain}. ${status.browser ? 'Live browser ready.' : 'Live browser unavailable.'} ${status.images ? 'Pictures ready.' : 'Pictures are drawn by hand.'}`;
+      : `${status.browser ? 'Live browser ready.' : 'Live browser unavailable.'} ${status.images ? 'Pictures ready.' : 'Pictures are drawn by hand.'}`;
   dialog.showModal();
 }

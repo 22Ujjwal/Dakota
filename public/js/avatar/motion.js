@@ -40,7 +40,7 @@ export class Motion {
     this.s = {};
     this.gaze = { x: 0, y: 0, tx: 0, ty: 0, next: 1, ext: null, extAt: 0 };
     this.blink = { next: 1.5, p: -1 };
-    this.mood = new Spring(0.3, 12);
+    this.mood = new Spring(0.5, 12);
     this.hands = { L: this.#hand(1), R: this.#hand(-1) };
     this.beat = { next: 0, side: 'R', shape: 0 };
     this.act = null;
@@ -174,13 +174,13 @@ export class Motion {
       const inn = (g.x - hx * 0.55) * -m, up = g.y - hy * 0.3;
       K(`eyeLookIn${s}`, clamp(inn, 0, 1) * 0.8); K(`eyeLookOut${s}`, clamp(-inn, 0, 1) * 0.8);
       K(`eyeLookUp${s}`, clamp(up, 0, 1) * 0.8); K(`eyeLookDown${s}`, clamp(-up, 0, 1) * 0.8);
-      K(`eyeBlink${s}`, clamp(lid + 0.05 + clamp(-up, 0, 1) * 0.2, 0, 1) * 0.97);
-      K(`eyeSquint${s}`, happy * 0.5 + think * 0.16); K(`eyeWide${s}`, brow * 0.35 * (1 - lid));
+      K(`eyeBlink${s}`, clamp(lid + clamp(-up, 0, 1) * 0.2, 0, 1) * 0.97);
+      K(`eyeSquint${s}`, happy * 0.5 + think * 0.16); K(`eyeWide${s}`, (0.12 + brow * 0.3) * (1 - lid));
       K(`cheekSquint${s}`, happy * 0.6);
       K(`browOuterUp${s}`, 0.04 + brow * 0.55 + (m > 0 ? think * 0.42 : 0)); K(`browDown${s}`, think * (m > 0 ? 0.08 : 0.4) + work * 0.16);
       K(`mouthFrown${s}`, sad); K(`mouthDimple${s}`, happy * 0.25);
     }
-    K('browInnerUp', 0.24 + brow * 0.5 + sad * 0.6);
+    K('browInnerUp', 0.5 + brow * 0.5 + sad * 0.6);
     for (const k of MOUTH_KEYS) {
       let w = 0;
       for (const v of ['aa', 'ee', 'oo', 'ss', 'pp']) w += (MOUTH[v][k] || 0) * voice[v];
@@ -209,14 +209,14 @@ export class Motion {
       if (talk > 0.4) {
         const mine = beat.side === 'both' || beat.side === side;
         const lift = mine ? 1 : 0.35;
-        x = (0.23 + (beat.dx || 0)) * s; y = 1.06 + 0.17 * lift + (beat.dy || 0) * lift; z = 0.3 + 0.05 * lift;
+        x = (0.23 + (beat.dx || 0)) * s; y = 1.13 + 0.15 * lift + (beat.dy || 0) * lift; z = 0.3 + 0.05 * lift;
         const open = [[-0.5, -0.5, 0.3], [-0.9, -0.2, 0.1], [-0.3, -0.9, 0.5], [-0.7, 0.1, 0.0]][beat.shape];
         rx = open[0] * lift; ry = open[1] * s; rz = open[2] * s; curl = mine ? [0.12, 0.2, 0.5, 0.28][beat.shape] : 0.45;
         y += voice.level * 0.022 * lift;
       }
       if (think > 0.4 && side === 'R') { x = -0.075; y = 1.525; z = 0.215; rx = -0.35; ry = 0.35; rz = 0.35; curl = 1.05; }
       if (think > 0.4 && side === 'L') { x = 0.02; y = 1.2; z = 0.27; rx = 0; ry = -0.6; rz = -0.4; curl = 0.6; }
-      if (work > 0.4) { const p = Math.sin(t * 5.3 + s) * 0.012 + Math.sin(t * 8.1 + s * 2) * 0.007; x = 0.15 * s; y = 1.13 + p; z = 0.36; rx = 0.15; ry = -0.25 * s; rz = 0; curl = 0.4 + Math.sin(t * 9 + s) * 0.12; }
+      if (work > 0.4) { const p = Math.sin(t * 5.3 + s) * 0.012 + Math.sin(t * 8.1 + s * 2) * 0.007; x = 0.15 * s; y = 1.25 + p; z = 0.33; rx = 0.15; ry = -0.25 * s; rz = 0; curl = 0.4 + Math.sin(t * 9 + s) * 0.12; }
       if (act) {
         if (is('wave') && side === 'R') { x = -0.36 + Math.sin(act.p * Math.PI * 7) * 0.055 * env; y = 1.55; z = 0.2; rx = -1.35; rz = Math.sin(act.p * Math.PI * 7) * -0.3; curl = 0.05; }
         if (is('celebrate')) { x = 0.3 * s; y = 1.62 + Math.abs(Math.sin(act.p * Math.PI * 4)) * 0.05; z = 0.16; rx = -0.6; curl = 1; }

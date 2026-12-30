@@ -342,7 +342,7 @@ body[data-view=stage] #selfview { display: none; }
 /* browser or artifact on stage: a large rounded surface with Dakota beside it */
 body[data-view=stage]:is([data-artifact], [data-pilot]) #panel { z-index: 42; top: 4vh; bottom: 24vh; right: 2.5vw; width: 61vw; border: 1px solid var(--line); border-radius: 28px; overflow: hidden; box-shadow: 0 40px 100px rgba(0,0,0,.5); }
 body[data-view=stage]:is([data-artifact], [data-pilot]) #avatar { width: 36vw; height: 76dvh; }
-body[data-view=stage]:is([data-artifact], [data-pilot]) .stage-controls { right: auto; left: 3vh; }
+body[data-view=stage]:is([data-artifact], [data-pilot]) .stage-controls { top: auto; bottom: 3vh; right: 3vh; }
 body[data-view=stage]:is([data-artifact], [data-pilot]) #caption { font-size: clamp(26px, 3.2vw, 110px); }
 
 /* ---------- floating things ---------- */
@@ -447,3 +447,6 @@ body[data-view=home] #avatar { -webkit-mask-image: linear-gradient(#000 76%, tra
 #hello h1, #hello p { text-shadow: 0 0 18px var(--main), 0 0 6px var(--main); }
 /* captions stay readable over him */
 #stage::before { content: ""; position: absolute; inset: auto 0 0; height: 34vh; background: linear-gradient(transparent, rgba(33,33,33,.9) 85%); }
+
+/* the constellation already names who is working; the line is only needed when it is small */
+body[data-view=stage]:not([data-artifact], [data-pilot]) #stage-status { display: none; }

@@ -143,3 +143,9 @@ test('private addresses are refused in production', { timeout: 60000 }, async ()
         await h.pilot.close();
     }
 });
+
+test('misheard addresses are repaired', () => {
+    const { siteIntent } = require('../lib/agents/intent');
+    for (const said of ['Open nasa.governor.', 'Open nasa dot gov.', 'open nasa. gov']) assert.equal(siteIntent(said).line, 'Opening nasa.gov');
+    assert.equal(siteIntent('Open the government report'), null);
+});
