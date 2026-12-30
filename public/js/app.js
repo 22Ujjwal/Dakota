@@ -20,6 +20,7 @@ let activeRun = null;
 
 let avatar = null;
 let voice = null;
+let voiceFailed = false;
 let voiceLoading = null;
 let voiceState = 'off';
 let sight = null;
@@ -251,7 +252,8 @@ on('agent:link', (run, { from, to, kind }) => avatar?.link(from, to, kind));
 on('run:token', (run, { text }) => {
   run.msg.text += text;
   if (run.spoken) voice?.say(text);
-  if (stage.inStage() && !run.captioned) stage.caption(run.msg.text.split(/(?<=[.!?])\s+/).filter(Boolean).at(-1), 'dakota');
+  // With a voice, the words appear when he says them; without one, as they are written.
+  if (stage.inStage() && !run.captioned && (!run.spoken || !voice || !status?.tts || voiceFailed)) stage.caption(run.msg.text.split(/(?<=[.!?])\s+/).filter(Boolean).at(-1), 'dakota');
   render(run);
   syncAvatar();
 });
@@ -282,7 +284,7 @@ on('run:done', (run, { text, ms }) => {
   finish(run);
   if (run.spoken) voice?.flush();
   else if (settings.speak && run.chat === chat) import('./ui/markdown.js').then((m) => readAloud(run.msg, m.plainText(run.msg.text)));
-  if (run.msg.work.agents.length) avatar?.gesture('celebrate');
+  if (run.msg.work.agents.length) avatar?.gesture(run.msg.artifacts.length ? 'celebrate' : 'nod');
 });
 on('run:error', (run, { message }) => fail(run, message || 'Something went wrong.'));
 
@@ -330,8 +332,9 @@ function getVoice() {
       endDictation();
     });
     on('bargein', () => stopRun());
-    on('caption', ({ text }) => { if (activeRun) activeRun.captioned = true; stage.caption(text, 'dakota'); syncAvatar(); });
+    on('caption', ({ text }) => { if (activeRun) activeRun.captioned = true; voiceFailed = false; stage.caption(text, 'dakota'); syncAvatar(); });
     on('problem', ({ message }) => {
+      voiceFailed = true;
       endDictation();
       if (stage.inStage()) stage.caption(message, 'you'); else toast(message);
     });
@@ -341,9 +344,11 @@ function getVoice() {
 }
 
 function heard(text) {
-  const said = (text || '').trim();
+  // Speech recognition hears "dot gov" as ".governor".
+  const said = (text || '').trim().replace(/\.(governor|government)\b/i, '.gov').replace(/\.(calm|come)\b/i, '.com');
   if (!said) return;
   stage.caption(said, 'you');
+  voice?.hush(); // whatever was still queued belongs to the last request
   if (pilot.ask && /^(yes|yeah|yep|allow|go ahead|do it|sure|confirm)\b/i.test(said)) { answerAsk(true); return; }
   if (pilot.ask && /^(no|nope|don.t|cancel|deny)\b/i.test(said)) { answerAsk(false); return; }
   if (/^(stop|quiet|be quiet|hush)[.!]?$/i.test(said)) { voice?.hush(); stopRun(); return; }

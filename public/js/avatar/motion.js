@@ -219,7 +219,7 @@ export class Motion {
       if (work > 0.4) { const p = Math.sin(t * 5.3 + s) * 0.012 + Math.sin(t * 8.1 + s * 2) * 0.007; x = 0.15 * s; y = 1.25 + p; z = 0.33; rx = 0.15; ry = -0.25 * s; rz = 0; curl = 0.4 + Math.sin(t * 9 + s) * 0.12; }
       if (act) {
         if (is('wave') && side === 'R') { x = -0.36 + Math.sin(act.p * Math.PI * 7) * 0.055 * env; y = 1.55; z = 0.2; rx = -1.35; rz = Math.sin(act.p * Math.PI * 7) * -0.3; curl = 0.05; }
-        if (is('celebrate')) { x = 0.3 * s; y = 1.62 + Math.abs(Math.sin(act.p * Math.PI * 4)) * 0.05; z = 0.16; rx = -0.6; curl = 1; }
+        if (is('celebrate')) { x = 0.36 * s; y = 1.24 + Math.sin(act.p * Math.PI) * 0.03; z = 0.3; rx = -0.5; ry = -0.5 * s; rz = 0.3 * s; curl = 0.1; } // here it is: open palms
         if (is('point') && side === 'R') { x = -0.4; y = 1.42; z = 0.32; rx = -0.2; curl = 0.7; }
       }
       h.x.to = x; h.y.to = y; h.z.to = z; h.curl.to = curl;
