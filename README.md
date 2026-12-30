@@ -63,7 +63,7 @@ public/js/          Interface, voice, sight and hands-free stage
 tools/avatar/       Rebuilds the avatar in Blender from public-domain parts
 ```
 
-Without a passcode, Dakota only answers the computer he runs on. `npm test` runs the tests. `.env.example` lists every setting.
+Set `DAKOTA_PASSCODE` in `.env` to lock Dakota behind a password page. A login lasts 12 hours. Without a passcode, Dakota only answers the computer he runs on. `npm test` runs the tests. `.env.example` lists every setting.
 
 ## Deploy
 
