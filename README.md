@@ -4,7 +4,7 @@ An assistant you can talk to, face to face. Dakota listens, answers out loud, an
 
 [![Dakota on stage, with his experts around him](docs/demo.gif)](docs/demo.mp4)
 
-<p align="center"><a href="docs/demo.mp4">Watch the demo</a></p>
+<p align="center"><a href="docs/demo.mp4">Watch the demo</a>. Real run, with the waiting shortened.</p>
 
 ## Run it
 

@@ -21,6 +21,7 @@ const CSS = `
 .expert:hover,.expert:focus-visible,.expert.on{opacity:1}.expert.on b{color:#ffb066}
 .expert:focus-visible{outline:2px solid #ffb066;outline-offset:2px;border-radius:8px}
 .avatar-stage .expert{font-size:clamp(17px,2.1vmin,72px);opacity:.75}.avatar-stage .expert.on{opacity:1}
+.avatar-stage.avatar-narrow .expert{font-size:clamp(12px,1.45vmin,46px)}
 .avatar-narrow .expert span{display:none}
 .avatar-small .avatar-experts{opacity:0;visibility:hidden}`;
 
