@@ -1,0 +1,12 @@
+node_modules
+.git
+.cache
+.env
+VirtualDakota
+computer_vision
+uploads
+test
+tools
+docs
+*.md
+*.png
