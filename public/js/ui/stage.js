@@ -65,21 +65,42 @@ async function toggleMute() {
   caption(muted ? 'Muted' : 'Listening', 'you', 1800);
 }
 
-/* Keeps the newest words visible: at most two lines at arena size. */
+/* A spoken sentence as short phrases, so nobody at the back has to read a paragraph. */
+function phrases(text) {
+  const out = [];
+  let line = [];
+  for (const word of text.split(' ')) {
+    line.push(word);
+    const pause = /[,;:.!?]$/.test(word);
+    if (line.length >= 9 || (pause && line.length >= 5)) { out.push(line); line = []; }
+  }
+  if (line.length) { if (line.length < 3 && out.length) out.at(-1).push(...line); else out.push(line); }
+  return out.map((l) => l.join(' '));
+}
+
+let phraseTimers = [];
 export function caption(text, who = 'dakota', fade = 0) {
   if (!active) return;
   clearTimeout(clearTimer);
+  phraseTimers.forEach(clearTimeout);
+  phraseTimers = [];
   const box = $('#caption');
   const span = box.firstElementChild;
   const words = String(text || '').replace(/\s+/g, ' ').trim();
   box.dataset.who = who;
-  span.textContent = words;
-  let parts = words.split(' ');
-  while (parts.length > 4 && span.offsetHeight > parseFloat(getComputedStyle(span).lineHeight) * 2.2) {
-    parts = parts.slice(Math.ceil(parts.length * 0.15));
-    span.textContent = `… ${parts.join(' ')}`;
-  }
   box.classList.remove('gone');
+  if (who === 'dakota') {
+    let at = 0;
+    phrases(words).forEach((phrase, i) => {
+      if (i === 0) span.textContent = phrase;
+      else phraseTimers.push(setTimeout(() => { span.textContent = phrase; }, at));
+      at += phrase.length * 62; // his speaking pace
+    });
+  } else {
+    // What you are saying: keep the newest words.
+    const all = words.split(' ');
+    span.textContent = all.length > 14 ? `… ${all.slice(-12).join(' ')}` : words;
+  }
   if (fade) clearTimer = setTimeout(() => box.classList.add('gone'), fade);
 }
 

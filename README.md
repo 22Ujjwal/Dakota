@@ -1,165 +1,86 @@
-# OpenAI Dakota 🤖
+# Dakota
 
-**OpenAI Dakota** is the more sentient autonomy stack for the browser. It fuses OpenAI's multimodal reasoning with Browserbase cloud sessions, Playwright automation, realtime vision, and an expressive avatar so Dakota can see the page, act on it, and respond like a living teammate.
+An assistant you can talk to, face to face. Dakota listens, answers out loud, and leads a team of experts who search, build, draw, write and drive a live web browser while you watch.
 
+[![Dakota on stage, with his experts around him](docs/demo.gif)](docs/demo.mp4)
 
-![Graphic](vdakortaAvatar.png)
+<p align="center"><a href="docs/demo.mp4">Watch the demo</a></p>
 
-## 🌟 What makes Dakota different?
-- **OpenAI-native cognition:** GPT-4o (and friends) drive planning, grounding, and evaluation for every step Dakota takes.
-- **End-to-end web automation:** Browserbase + Playwright give Dakota resilient, observable browser sessions that are safe to share.
-- **Vision in the loop:** A companion Python service performs frame-by-frame analysis so Dakota understands what is happening visually, not just in the DOM.
-- **Live responsive avatar:** A WebGL avatar mirrors Dakota's state, gestures, and speech so collaborators feel the agent's presence in real time.
-# OpenAI Dakota 🤖
+## Run it
 
-**OpenAI Dakota** is the more sentient autonomy stack for the browser. It fuses OpenAI's multimodal reasoning with Browserbase cloud sessions, Playwright automation, realtime vision, and an expressive avatar so Dakota can see the page, act on it, and respond like a living teammate.
+You need Node 20 or newer and Google Chrome.
 
-## 🌟 What makes Dakota different?
-- **OpenAI-native cognition:** GPT-4o (and friends) drive planning, grounding, and evaluation for every step Dakota takes.
-- **End-to-end web automation:** Browserbase + Playwright give Dakota resilient, observable browser sessions that are safe to share.
-- **Vision in the loop:** A companion Python service performs frame-by-frame analysis so Dakota understands what is happening visually, not just in the DOM.
-- **Live responsive avatar:** A WebGL avatar mirrors Dakota's state, gestures, and speech so collaborators feel the agent's presence in real time.
-- **Human-friendly UI:** A glass-morphism control room delivers chat, actions, and observability without drowning you in dashboards.
-
-## 🧠 Core capabilities
-
-### Web automation autopilot
-- Observe → Decide → Act → Evaluate loop with recovery, retries, and confidence scoring.
-- Task library for flows such as research, form filling, and marketplace interactions.
-- Screenshot capture, DOM introspection, and multi-step plans orchestrated automatically.
-
-### Vision-grounded perception
-- `computer_vision/` hosts a lightweight OpenCV + Python service for face and object detection.
-- Dakota streams browser frames for visual validation, reinforcing GPT-4o's reasoning with pixels.
-- Vision insights are surfaced inside chat so you can course-correct quickly.
-
-### Live responsive avatar
-- `public/avatarController.js` connects Socket.io events to a WebGL rig in `public/webgl/`.
-- Lip-sync, idle loops, and intent-based animations make Dakota feel like a co-present teammate.
-- Avatar mirrors automation state (observing, acting, asking for help) in real time.
-
-### Shared cockpit experience
-- Glass UI (`public/index.html`, `public/styles.css`) blends chat, browser feed, and telemetry.
-- Activity timeline surfaces every action Dakota performs for auditability.
-- Upload support lets you hand Dakota context files, prompts, and credentials securely.
-
-## 🚀 Getting started
-
-### Requirements
-- Node.js 18+
-- npm
-- Python 3.10+ (for the optional vision service)
-- Browserbase account + API key
-- OpenAI API key with access to GPT-5 family models
-
-### 1. Clone the project
 ```bash
-git clone <repository-url>
+git clone https://github.com/22Ujjwal/Dakota.git
 cd Dakota
-```
-
-### 2. Install Node dependencies
-```bash
 npm install
-```
-
-Key packages: `@browserbasehq/sdk`, `playwright-core`, `openai`, `socket.io`, `sharp`, `express`.
-
-### 3. Configure environment variables
-```bash
-cp .env.example .env
-```
-Edit `.env` and add the following (replace placeholders with your credentials):
-```bash
-OPENAI_API_KEY=your_openai_api_key_here
-BROWSERBASE_API_KEY=your_browserbase_api_key_here
-BROWSERBASE_PROJECT_ID=your_browserbase_project_id_here
-VISION_SERVICE_URL=http://localhost:5000          # Optional: Python vision service endpoint
-PORT=3000
-```
-Dakota speaks OpenAI natively; only OpenAI credentials are required.
-
-### 4. Launch Dakota
-```bash
 npm start
 ```
-Visit `http://localhost:3000` to enter the command center.
 
-### 5. (Optional) Start the vision service
-```bash
-cd computer_vision
-python -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-python start_vision_service.py
-```
-Dakota will automatically stream frames to `VISION_SERVICE_URL` when available.
+Open http://localhost:3000. Dakota uses the first brain he finds:
 
-## 🗂️ Project tour
-```
-Dakota/
-├── lib/
-│   ├── BrowserAgent.js             # Base automation engine (Browserbase + Playwright)
-│   └── EnhancedBrowserAgent.js     # OpenAI-powered Observe → Decide → Act → Evaluate loop
-├── computer_vision/
-│   ├── main.py                     # Core detection logic
-│   └── start_vision_service.py     # FastAPI wrapper for vision streaming
-├── public/
-│   ├── index.html / script.js      # Glass UI + Socket.io wiring
-│   ├── avatarController.js         # Avatar state orchestration
-│   ├── styles.css                  # Glass morphism styling
-│   └── webgl/                      # WebGL avatar build
-├── server.js                       # Express + Socket.io backend and agent router
-├── uploads/                        # Secure file-drop for Dakota
-└── package.json                    # Node project manifest
-```
+1. `OPENAI_API_KEY` in `.env`
+2. `ANTHROPIC_API_KEY` in `.env`
+3. the [Claude Code](https://claude.com/claude-code) CLI, if you are signed in on this computer. No key needed.
 
-## 🧭 Orchestrating tasks with code
-```javascript
-const EnhancedBrowserAgent = require('./lib/EnhancedBrowserAgent');
+Speech runs on your own machine unless an OpenAI key is set. The first start downloads the voice models.
 
-(async () => {
-  const agent = new EnhancedBrowserAgent({
-   browserbaseApiKey: process.env.BROWSERBASE_API_KEY,
-   browserbaseProjectId: process.env.BROWSERBASE_PROJECT_ID,
-   openaiApiKey: process.env.OPENAI_API_KEY
-  });
+## What he can do
 
-  await agent.initialize();
+- **Talk hands-free.** Press the waveform button or `⌘⇧Space`. Speak normally, and interrupt him whenever you like.
+- **Drive the web.** Say "open nasa.gov", "scroll down" or "open the second one". He asks before he buys, sends or posts anything, and hands you the page for sign-ins.
+- **Build things.** Games, tools and pages open beside the chat, ready to use. Ask for changes and he makes a new version.
+- **See.** Show him a photo, your camera or your screen. With the camera on he looks back at you. Raise a palm to stop him, or a thumb to answer yes or no.
+- **Remember.** Facts you tell him stay on your device. You can view and delete them in Settings.
 
-  const result = await agent.executeAutonomousTask(
-   'Compare pricing tiers for popular video conferencing tools and summarise pros/cons'
-  );
+## The team
 
-  console.log(result.summary);
-  await agent.cleanup();
-})();
-```
-Dakota handles observation, planning, action execution, evaluation, and transcript generation—your code only supplies intent.
+Dakota answers simple things himself. For bigger jobs he plans, briefs the experts he needs, and merges what comes back.
 
-## 🎛️ Configuration reference
-| Variable | Description |
+| Expert | Work |
 | --- | --- |
-| `OPENAI_API_KEY` | Required. Grants Dakota access to GPT-4o / GPT-4 Turbo for reasoning + vision. |
-| `BROWSERBASE_API_KEY` | Required. Authenticates Browserbase cloud sessions. |
-| `BROWSERBASE_PROJECT_ID` | Required. Routes sessions to your Browserbase project. |
-| `VISION_SERVICE_URL` | Optional. URL for the Python vision service (defaults to disabled). |
-| `SESSION_TIMEOUT` | Session lifetime in ms (default `300000`). |
-| `MAX_RETRIES` | Maximum retries for a single action (default `3`). |
-| `SCREENSHOT_QUALITY` | JPEG quality for captured frames (default `80`). |
-| `ENABLE_LOGGING` | Enable verbose logs (`true`/`false`). |
+| Scout | Searches the live web and returns sources |
+| Pilot | Drives a real browser |
+| Forge | Writes code and builds apps |
+| Analyst | Numbers and charts |
+| Artist | Pictures |
+| Scribe | Long documents |
+| Eye | Reads images, camera and screen |
+| Critic | Finds real faults, then the maker fixes them |
 
-## 🧪 Troubleshooting
-- **OpenAI key errors:** Confirm `OPENAI_API_KEY` is present and the account has GPT-4o access.
-- **Browserbase session failures:** Ensure the project ID and API key are correct and quotas are available.
-- **Vision service offline:** Dakota will continue without it—start `start_vision_service.py` to re-enable perception.
-- **Avatar not animating:** Check Socket.io connection in the browser console and confirm `avatarController.js` logs.
+Every light you see is a real event: a thread glows when Dakota briefs an expert, and again when the result returns.
 
-## 🤝 Contributing
-1. Fork the repository
-2. Create a feature branch
-3. Make changes and add tests when relevant
-4. Submit a pull request
+## How it is built
 
-## 📄 License
-MIT License — see `LICENSE` for details.
+```
+server.js           Express and Socket.io
+lib/agents/         The lead, the experts and the task graph
+lib/llm/            OpenAI, Anthropic and Claude Code providers
+lib/pilot/          Live browser: voice commands, page reading, safety checks
+lib/voice/          Speech in and out
+public/js/avatar/   Dakota: 47,000 moving vertices drawn as 200,000 points of light
+public/js/          Interface, voice, sight and hands-free stage
+tools/avatar/       Rebuilds the avatar in Blender from public-domain parts
+```
+
+Without a passcode, Dakota only answers the computer he runs on. `npm test` runs the tests. `.env.example` lists every setting.
+
+## Deploy
+
+```bash
+docker build -t dakota .
+docker run -p 3000:3000 -e OPENAI_API_KEY=... -e DAKOTA_PASSCODE=... -e TRUST_PROXY=1 dakota
+```
+
+A server needs an API key, because the Claude Code option only works on your own computer. Set `DAKOTA_PASSCODE` on anything public, or strangers can spend your credits. Browsers only allow the microphone and camera over HTTPS.
+
+## Limits
+
+- Dakota does not solve CAPTCHAs, and some sites block automated browsers.
+- With Claude Code he draws pictures as vector art. Photo-style images need an OpenAI key.
+- Local speech wants about 2 GB of free memory. On a busy 8 GB computer his replies start later.
+- `VirtualDakota/` and `computer_vision/` are the first version's Unity project and Python service. Nothing uses them now.
+
+## Credits
+
+The avatar is made from [MakeHuman](https://static.makehumancommunity.org/) assets (CC0). Speech uses Kokoro and Moonshine, and face and hand tracking use MediaPipe.

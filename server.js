@@ -18,7 +18,13 @@ function optional(name) {
   }
 }
 
-function createServer({ llm = getLLM() } = {}) {
+// Without a passcode or a production setting, Dakota answers this computer only:
+// he can spend your credits and drive a browser, so nobody else on the network should reach him.
+const HOST = process.env.HOST || (process.env.DAKOTA_PASSCODE || process.env.NODE_ENV === 'production' ? undefined : '127.0.0.1');
+const LOCAL_ONLY = HOST === '127.0.0.1';
+const localHost = (host) => /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/i.test(host || '');
+
+function createServer({ llm = getLLM(), localOnly = false } = {}) {
   const voice = optional('./lib/voice');
   const pilotModule = optional('./lib/pilot');
   const app = express();
@@ -30,6 +36,8 @@ function createServer({ llm = getLLM() } = {}) {
   app.disable('x-powered-by');
   if (process.env.TRUST_PROXY) app.set('trust proxy', Number(process.env.TRUST_PROXY) || 1);
   app.use(securityHeaders);
+  // A website cannot point its own name at this computer and get in.
+  if (localOnly) app.use((req, res, next) => (localHost(req.headers.host) ? next() : res.status(403).end()));
   app.get('/healthz', (req, res) => res.json({ ok: true, brain: llm?.name || null }));
   gate.install(app, express);
   app.use('/api', (req, res, next) => (apiLimit(req.ip) ? next() : res.status(429).json({ error: 'Too many requests. Wait a moment.' })));
@@ -97,7 +105,7 @@ function createServer({ llm = getLLM() } = {}) {
     allowRequest: (req, done) => {
       let sameOrigin = !req.headers.origin;
       try { sameOrigin ||= new URL(req.headers.origin).host === req.headers.host; } catch { /* bad origin */ }
-      done(null, sameOrigin && gate.allowed(req.headers.cookie));
+      done(null, sameOrigin && (!localOnly || localHost(req.headers.host)) && gate.allowed(req.headers.cookie));
     },
   });
 
@@ -192,11 +200,12 @@ function createServer({ llm = getLLM() } = {}) {
 
 if (require.main === module) {
   const llm = getLLM();
-  const { server, close } = createServer({ llm });
+  const { server, close } = createServer({ llm, localOnly: LOCAL_ONLY });
   const port = Number(process.env.PORT) || 3000;
-  server.listen(port, () => {
+  server.listen(port, HOST, () => {
     console.log(`Dakota on http://localhost:${port} (brain: ${llm ? `${llm.name}, ${llm.model}` : 'none'})`);
     llm?.prewarm?.(P.lead(), 'smart');
+    llm?.prewarm?.(P.lead(), 'fast'); // merges the experts' results
   });
   let stopping = false;
   const stop = () => {

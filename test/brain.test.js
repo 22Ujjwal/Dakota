@@ -86,17 +86,16 @@ test('tasks run in dependency order, independent ones in parallel', async () => 
       assert.match(content, /found it/);
       return 'Verdict.\n```chart\n{"type":"bar","title":"C","x":["a"],"series":[{"name":"n","data":[1]}]}\n```';
     }
-    return role === 'Critic' ? '{"verdict":"ship"}' : 'seen';
+    return 'seen';
   });
   const { result, events, of } = await run(llm, { attachments: [{ kind: 'image', data: 'data:image/png;base64,AAAA' }] });
-  assert.strictEqual(result.text, 'Merged.');
+  assert.strictEqual(result.text, 'Scout, Eye and Analyst are on it.\n\nMerged.');
   const at = (name, taskId) => events.findIndex(([e, d]) => e === name && d.taskId === taskId);
   assert.ok(at('agent:start', 't2') < at('agent:done', 't1'), 'scout and eye overlap');
   assert.ok(at('agent:done', 't1') < at('agent:start', 't3'));
-  assert.ok(at('agent:done', 't3') < at('agent:start', 't3c'));
   assert.strictEqual(of('run:artifact')[0].artifact.kind, 'chart');
   assert.strictEqual(of('run:sources')[0].sources.length, 1);
-  assert.deepStrictEqual(of('run:plan')[0].tasks.map((t) => t.id), ['t1', 't2', 't3', 't3c']);
+  assert.deepStrictEqual(of('run:plan')[0].tasks.map((t) => t.id), ['t1', 't2', 't3']);
 });
 
 test('the critic sends real defects back and the revision keeps the artifact id', async () => {
@@ -113,6 +112,43 @@ test('the critic sends real defects back and the revision keeps the artifact id'
   assert.deepStrictEqual([v1.version, v2.version], [1, 2]);
   assert.match(v2.content, /let a = 2/);
   assert.ok(of('agent:link').some((l) => l.from === 'critic' && l.to === 'forge' && l.kind === 'revise'));
+});
+
+test('the answer does not wait for the critic', async () => {
+  const llm = fakeLLM(({ role, content }) => {
+    if (role === 'Dakota') return content.includes('<result') ? 'Ready.' : `Forge is building it.\n${plan([{ id: 'a', agent: 'forge', brief: 'app' }])}`;
+    if (role === 'Critic') return '{"verdict":"ship"}';
+    return `TITLE: T\n\`\`\`html\n${PAGE}\n\`\`\``;
+  }, { delays: { Critic: 40 } });
+  const { result, events } = await run(llm);
+  assert.strictEqual(result.text, 'Forge is building it.\n\nReady.');
+  const merged = events.findIndex(([e, d]) => e === 'run:token' && d.text.startsWith('Rea'));
+  assert.ok(merged < events.findIndex(([e, d]) => e === 'agent:done' && d.agent === 'critic'));
+  assert.ok(events.filter(([e]) => e === 'agent:step').every(([, d]) => d.text.length <= 34 && !/\d characters/.test(d.text)));
+});
+
+test('spoken mode gets one true progress line when experts are slow', async () => {
+  process.env.DAKOTA_PROGRESS_MS = '15';
+  delete require.cache[require.resolve('../lib/agents')];
+  const slow = require('../lib/agents');
+  const llm = fakeLLM(({ role, content }) => {
+    if (role === 'Dakota') return content.includes('<result') ? 'Done.' : plan([{ id: 'a', agent: 'analyst', brief: 'x' }]);
+    return 'Numbers.';
+  }, { delays: { Analyst: 60 } });
+  const result = await slow.runChat({ llm, payload: { runId: 'r', text: 'q', spoken: true }, emit() {} });
+  assert.strictEqual(result.text, 'Analyst is on it.\n\nAnalyst is still working.\n\nDone.');
+});
+
+test('opening a website needs no model call', async () => {
+  const llm = fakeLLM(() => assert.fail('no model call expected'));
+  const said = [];
+  const pilot = () => ({ say: async (t) => { said.push(t); return { ok: true, message: 'Opened' }; } });
+  const result = await runChat({ llm, pilot, payload: { runId: 'r', text: 'Hey Dakota, open Wikipedia please.' }, emit() {} });
+  assert.strictEqual(result.text, 'Opening Wikipedia.');
+  assert.deepStrictEqual(said, ['open Wikipedia']);
+  const { siteIntent } = require('../lib/agents/intent');
+  assert.strictEqual(siteIntent('go to hacker news').line, 'Opening Hacker News');
+  for (const no of ['open the second one', 'open a drum machine', 'what is wikipedia', 'show me a chart of sales']) assert.strictEqual(siteIntent(no), null, no);
 });
 
 test('a user revision edits the existing artifact without a critic pass', async () => {

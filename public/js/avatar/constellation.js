@@ -78,7 +78,7 @@ export class Constellation {
       vertexShader: `uniform float uTime,uPx,uShow,uDot,uScale; uniform vec3 uAt[${EXPERTS.length}]; uniform float uHeat[${EXPERTS.length}],uFlash[${EXPERTS.length}];
 attribute float aId,aSeed; varying vec4 vC; varying float vS;
 void main(){ int i=int(aId+.5); float h=uHeat[i], f=uFlash[i]; vec3 p=position;
-  float w=uTime*(.25+h*.9)+aId; bool flat_=(i==3||i==1||i==7); float a=flat_? sin(w)*.45 : w; float c=cos(a),s=sin(a); p.xz=mat2(c,-s,s,c)*p.xz;
+  float w=uTime*(.25+h*.9)+aId; bool flat_=(i==3||i==1||i==7||i==2); float a=flat_? sin(w)*.45 : w; float c=cos(a),s=sin(a); p.xz=mat2(c,-s,s,c)*p.xz;
   float wob=sin(uTime*(2.+aSeed*4.)+aSeed*50.); p+=normalize(position+.001)*(wob*.02*(1.+h*2.)+f*aSeed*1.4);
   float k=${R}*uScale*(.62+.5*h+.12*f)*uShow; vec4 mv=viewMatrix*vec4(uAt[i]+p*k,1.); gl_Position=projectionMatrix*mv;
   float px=uPx/-mv.z; gl_PointSize=max(1.,.0019*uDot*mix(.75,1.35,aSeed)*(1.+h*.55+f)*px); vS=gl_PointSize;
@@ -115,7 +115,7 @@ void main(){ int i=int(aId+.5); vec4 e=uE[i]; float t=aT, a, sz=1.;
   step(id, text) { const n = this.nodes[id]; if (!n) return; n.to = 1; n.text = text || n.text; this.#label(n); }
   done(id, ok = true) { const n = this.nodes[id]; if (!n) return; n.to = 0; n.ok = ok; n.hot = ok ? 1 : 0; n.text = ''; this.#label(n); }
   clear() { for (const n of Object.values(this.nodes)) { n.to = 0; n.text = ''; this.#label(n); } }
-  #label(n) { n.el.lastChild.textContent = n.text; n.el.classList.toggle('on', n.to > 0); n.el.setAttribute('aria-label', n.to > 0 ? `${n.name}: ${n.text}` : `${n.name}, idle`); }
+  #label(n) { n.wide = undefined; n.el.lastChild.textContent = n.text; n.el.classList.toggle('on', n.to > 0); n.el.setAttribute('aria-label', n.to > 0 ? `${n.name}: ${n.text}` : `${n.name}, idle`); }
 
   link(from, to, kind) {
     const s = this.slots.reduce((a, b) => (b.age / b.life > a.age / a.life ? b : a));
@@ -129,7 +129,7 @@ void main(){ int i=int(aId+.5); vec4 e=uE[i]; float t=aT, a, sz=1.;
     EXPERTS.forEach((e, i) => {
       const n = this.nodes[e.id];
       if (narrow) {
-        const u = i / 7 * 2 - 1; const a = u * 1.5;
+        const u = i / 7 * 2 - 1; const a = Math.sign(u) * (0.46 + (Math.abs(u) - 1 / 7) * 1.24); // leave room for his head
         n.aim.set(Math.sin(a) * Math.min(halfW * 0.86, 0.52), Math.min(headY + 0.19, centerY + halfH - 0.08) - (1 - Math.cos(a)) * 0.4, -0.12);
       } else {
         const left = i < 4, k = left ? i : 7 - i; const rx = Math.min(halfW * 0.8, 0.98);
@@ -149,7 +149,8 @@ void main(){ int i=int(aId+.5); vec4 e=uE[i]; float t=aT, a, sz=1.;
       this.uNode.uAt.value[n.i].copy(n.pos); this.uNode.uHeat.value[n.i] = n.heat; this.uNode.uFlash.value[n.i] = n.hot;
       v.copy(n.pos); v.y -= R * this.shared.uScale.value * (0.72 + n.heat * 0.5); v.project(camera);
       n.screen.x = v.x; n.screen.y = v.y;
-      n.el.style.transform = `translate(-50%,0) translate(${((v.x + 1) / 2 * size.w).toFixed(1)}px,${((1 - v.y) / 2 * size.h).toFixed(1)}px)`;
+      const half = (n.wide ??= n.el.offsetWidth / 2);
+      n.el.style.transform = `translate(-50%,0) translate(${Math.min(size.w - half, Math.max(half, (v.x + 1) / 2 * size.w)).toFixed(1)}px,${((1 - v.y) / 2 * size.h).toFixed(1)}px)`;
     }
     const bow = (a, b, c) => { c.copy(a).add(b).multiplyScalar(0.5); c.y += a.distanceTo(b) * 0.22; c.z += 0.1; };
     const at = (id) => (id === 'dakota' ? heart : this.nodes[id]?.pos);

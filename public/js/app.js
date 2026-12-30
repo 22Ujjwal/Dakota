@@ -304,7 +304,6 @@ async function loadStatus() {
     status = res.ok ? await res.json() : null;
   } catch { status = null; }
   if (!chat.messages.length) greet();
-  $('#model-note').textContent = status?.model || '';
 }
 
 /* ---------- voice and sight ---------- */
